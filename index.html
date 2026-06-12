@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Imposter</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0e0e0e;
+    color: #e8e8e8;
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+
+  .back {
+    position: fixed;
+    top: 24px;
+    left: 24px;
+    font-size: 13px;
+    color: #555;
+    text-decoration: none;
+    letter-spacing: 0.05em;
+    transition: color 0.2s;
+  }
+
+  .back:hover { color: #e8a0b4; }
+
+  .screen { display: none; width: 100%; max-width: 480px; }
+  .screen.active { display: block; }
+
+  .card {
+    background: #161616;
+    border: 0.5px solid #2a2a2a;
+    border-radius: 16px;
+    padding: 40px;
+    width: 100%;
+  }
+
+  .label {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 500;
+    color: #f0f0f0;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .input-group label {
+    font-size: 12px;
+    color: #666;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  input[type="text"], textarea {
+    background: #1e1e1e;
+    border: 0.5px solid #2e2e2e;
+    border-radius: 8px;
+    color: #f0f0f0;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    padding: 12px 16px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: none;
+  }
+
+  input[type="text"]:focus, textarea:focus { border-color: #e8a0b4; }
+
+  textarea { height: 100px; }
+
+  .hint {
+    font-size: 12px;
+    color: #444;
+    margin-top: -12px;
+    margin-bottom: 20px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    background: #e8a0b4;
+    color: #0e0e0e;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .btn:hover { background: #d4889e; }
+  .btn:active { transform: scale(0.98); }
+
+  .btn-ghost {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    color: #888;
+    border: 0.5px solid #2e2e2e;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    margin-top: 12px;
+  }
+
+  .btn-ghost:hover { border-color: #e8a0b4; color: #e8a0b4; }
+
+  .player-inputs { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+
+  .player-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .player-row input { flex: 1; }
+
+  .remove-btn {
+    background: none;
+    border: 0.5px solid #2e2e2e;
+    border-radius: 8px;
+    color: #555;
+    cursor: pointer;
+    padding: 12px 14px;
+    font-size: 16px;
+    transition: color 0.2s, border-color 0.2s;
+    flex-shrink: 0;
+  }
+
+  .remove-btn:hover { color: #e8a0b4; border-color: #e8a0b4; }
+
+  .add-player-btn {
+    background: #1e1e1e;
+    border: 0.5px solid #2e2e2e;
+    border-radius: 8px;
+    color: #888;
+    cursor: pointer;
+    padding: 10px;
+    font-size: 14px;
+    width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    transition: color 0.2s, border-color 0.2s;
+    margin-bottom: 20px;
+  }
+
+  .add-player-btn:hover { color: #e8a0b4; border-color: #e8a0b4; }
+
+  .error { font-size: 13px; color: #e87070; margin-bottom: 16px; min-height: 20px; }
+
+  /* Role reveal screen */
+  .player-queue {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .player-chip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1e1e1e;
+    border: 0.5px solid #2e2e2e;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 15px;
+    color: #ccc;
+  }
+
+  .player-chip.done { opacity: 0.35; }
+
+  .player-chip .chip-status {
+    font-size: 12px;
+    font-family: monospace;
+    color: #555;
+  }
+
+  .player-chip.done .chip-status { color: #4a9a4a; }
+
+  /* Reveal card */
+  .reveal-card {
+    background: #161616;
+    border: 0.5px solid #2a2a2a;
+    border-radius: 16px;
+    padding: 40px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .reveal-name {
+    font-size: 22px;
+    font-weight: 500;
+    color: #f0f0f0;
+    margin-bottom: 8px;
+  }
+
+  .reveal-instruction {
+    font-size: 14px;
+    color: #555;
+    margin-bottom: 32px;
+  }
+
+  .reveal-btn {
+    width: 100%;
+    padding: 20px;
+    background: #1e1e1e;
+    border: 0.5px solid #2e2e2e;
+    border-radius: 12px;
+    color: #888;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 16px;
+  }
+
+  .reveal-btn:hover { border-color: #e8a0b4; color: #e8a0b4; }
+
+  .role-display {
+    display: none;
+    padding: 32px 20px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+
+  .role-display.crewmate {
+    background: #0e1e0e;
+    border: 0.5px solid #1a3a1a;
+  }
+
+  .role-display.imposter {
+    background: #1e0e0e;
+    border: 0.5px solid #3a1a1a;
+  }
+
+  .role-title {
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .crewmate .role-title { color: #4a9a4a; }
+  .imposter .role-title { color: #e87070; }
+
+  .role-word {
+    font-size: 32px;
+    font-weight: 500;
+    color: #f0f0f0;
+    line-height: 1.2;
+  }
+
+  .imposter .role-word { color: #e87070; font-size: 22px; }
+
+  .hide-btn {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 0.5px solid #2e2e2e;
+    border-radius: 8px;
+    color: #555;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 16px;
+  }
+
+  .hide-btn:hover { border-color: #e8a0b4; color: #e8a0b4; }
+
+  .next-btn {
+    width: 100%;
+    padding: 14px;
+    background: #e8a0b4;
+    color: #0e0e0e;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: none;
+  }
+
+  .next-btn:hover { background: #d4889e; }
+
+  /* Results screen */
+  .results-word {
+    font-size: 48px;
+    font-weight: 500;
+    color: #e8a0b4;
+    text-align: center;
+    margin: 24px 0;
+    line-height: 1.1;
+  }
+
+  .imposters-list {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .imposter-chip {
+    background: #1e0e0e;
+    border: 0.5px solid #3a1a1a;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 14px;
+    color: #e87070;
+    font-family: monospace;
+  }
+</style>
+</head>
+<body>
+
+<a href="https://zehra-naqavi.github.io" class="back">← portfolio</a>
+
+<!-- SCREEN 1: Setup -->
+<div class="screen active" id="screen-setup">
+  <div class="card">
+    <p class="label">Game · custom words</p>
+    <h1>Imposter</h1>
+    <p class="subtitle">One person enters the words. Everyone else looks away.</p>
+
+    <div class="input-group">
+      <label>Word list</label>
+      <textarea id="wordList" placeholder="cash flow, SWOT analysis, sole trader, break even, gross profit"></textarea>
+    </div>
+    <p class="hint">Separate words or phrases with commas</p>
+
+    <button class="btn" onclick="goToPlayers()">Next — add players</button>
+  </div>
+</div>
+
+<!-- SCREEN 2: Players -->
+<div class="screen" id="screen-players">
+  <div class="card">
+    <p class="label">Game · players</p>
+    <h1>Who's playing?</h1>
+    <p class="subtitle">Add everyone's name.</p>
+
+    <div class="player-inputs" id="playerInputs"></div>
+    <button class="add-player-btn" onclick="addPlayer()">+ add player</button>
+
+    <p class="error" id="playerError"></p>
+    <button class="btn" onclick="startGame()">Start game</button>
+    <button class="btn-ghost" onclick="goTo('screen-setup')">← back</button>
+  </div>
+</div>
+
+<!-- SCREEN 3: Reveal -->
+<div class="screen" id="screen-reveal">
+  <div class="reveal-card" id="revealCard">
+    <p class="reveal-name" id="revealName"></p>
+    <p class="reveal-instruction">Tap below to see your role — don't show anyone else!</p>
+
+    <button class="reveal-btn" id="revealBtn" onclick="showRole()">Tap to reveal</button>
+
+    <div class="role-display" id="roleDisplay">
+      <p class="role-title" id="roleTitle"></p>
+      <p class="role-word" id="roleWord"></p>
+    </div>
+
+    <button class="hide-btn" id="hideBtn" onclick="hideRole()" style="display:none">Hide</button>
+    <button class="next-btn" id="nextBtn" onclick="nextPlayer()">Done — pass the phone ›</button>
+  </div>
+</div>
+
+<!-- SCREEN 4: Play -->
+<div class="screen" id="screen-play">
+  <div class="card">
+    <p class="label">Game · in progress</p>
+    <h1>Good luck!</h1>
+    <p class="subtitle" style="margin-bottom:24px">Everyone has their role. Start discussing — find the imposters!</p>
+
+    <button class="btn" onclick="goTo('screen-results')">Reveal imposters</button>
+    <button class="btn-ghost" onclick="playAgain()">Play again with same players</button>
+  </div>
+</div>
+
+<!-- SCREEN 5: Results -->
+<div class="screen" id="screen-results">
+  <div class="card">
+    <p class="label">Game · results</p>
+    <h1>The word was</h1>
+    <p class="results-word" id="resultsWord"></p>
+
+    <div style="border-top:0.5px solid #2a2a2a;padding-top:24px">
+      <p class="label">The imposters were</p>
+      <div class="imposters-list" id="impostersList"></div>
+    </div>
+
+    <button class="btn" style="margin-top:32px" onclick="playAgain()">Play again</button>
+    <button class="btn-ghost" onclick="fullReset()">New game</button>
+  </div>
+</div>
+
+<script>
+  let words = [];
+  let players = [];
+  let roles = {};
+  let chosenWord = '';
+  let currentPlayerIndex = 0;
+  let revealed = false;
+
+  function goTo(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function goToPlayers() {
+    const raw = document.getElementById('wordList').value.trim();
+    if (!raw) { alert('Please enter at least one word.'); return; }
+    words = raw.split(',').map(w => w.trim()).filter(w => w.length > 0);
+    if (words.length === 0) { alert('Please enter at least one word.'); return; }
+
+    const inputs = document.getElementById('playerInputs');
+    if (inputs.children.length === 0) {
+      for (let i = 0; i < 4; i++) addPlayer();
+    }
+    goTo('screen-players');
+  }
+
+  function addPlayer() {
+    const inputs = document.getElementById('playerInputs');
+    const index = inputs.children.length + 1;
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.innerHTML = `
+      <input type="text" placeholder="Player ${index}" />
+      <button class="remove-btn" onclick="removePlayer(this)">×</button>
+    `;
+    inputs.appendChild(row);
+  }
+
+  function removePlayer(btn) {
+    const inputs = document.getElementById('playerInputs');
+    if (inputs.children.length <= 2) return;
+    btn.parentElement.remove();
+  }
+
+  function getPlayers() {
+    const rows = document.querySelectorAll('#playerInputs .player-row input');
+    return Array.from(rows).map(i => i.value.trim()).filter(n => n.length > 0);
+  }
+
+  function getImposterCount(total) {
+    if (total <= 4) return 1;
+    if (total <= 7) return 2;
+    return 3;
+  }
+
+  function startGame() {
+    const error = document.getElementById('playerError');
+    players = getPlayers();
+
+    if (players.length < 2) {
+      error.textContent = 'Please add at least 2 players.';
+      return;
+    }
+
+    const dupes = players.filter((p, i) => players.indexOf(p) !== i);
+    if (dupes.length > 0) {
+      error.textContent = 'Player names must be unique.';
+      return;
+    }
+
+    error.textContent = '';
+
+    chosenWord = words[Math.floor(Math.random() * words.length)];
+
+    const shuffled = [...players].sort(() => Math.random() - 0.5);
+    const imposterCount = getImposterCount(players.length);
+    const imposters = shuffled.slice(0, imposterCount);
+
+    roles = {};
+    players.forEach(p => {
+      roles[p] = imposters.includes(p) ? 'imposter' : 'crewmate';
+    });
+
+    currentPlayerIndex = 0;
+    showNextReveal();
+    goTo('screen-reveal');
+  }
+
+  function showNextReveal() {
+    const player = players[currentPlayerIndex];
+    document.getElementById('revealName').textContent = player + "'s turn";
+    document.getElementById('revealBtn').style.display = 'block';
+    document.getElementById('roleDisplay').style.display = 'none';
+    document.getElementById('hideBtn').style.display = 'none';
+    document.getElementById('nextBtn').style.display = 'none';
+    revealed = false;
+  }
+
+  function showRole() {
+    const player = players[currentPlayerIndex];
+    const role = roles[player];
+    const display = document.getElementById('roleDisplay');
+    const title = document.getElementById('roleTitle');
+    const word = document.getElementById('roleWord');
+
+    display.className = 'role-display ' + role;
+
+    if (role === 'crewmate') {
+      title.textContent = 'You are a crewmate';
+      word.textContent = chosenWord;
+    } else {
+      title.textContent = 'You are the imposter';
+      word.textContent = 'You don\'t know the word — bluff!';
+    }
+
+    display.style.display = 'block';
+    document.getElementById('revealBtn').style.display = 'none';
+    document.getElementById('hideBtn').style.display = 'block';
+    document.getElementById('nextBtn').style.display = 'block';
+    revealed = true;
+  }
+
+  function hideRole() {
+    document.getElementById('roleDisplay').style.display = 'none';
+    document.getElementById('hideBtn').style.display = 'none';
+    document.getElementById('revealBtn').style.display = 'block';
+    document.getElementById('nextBtn').style.display = revealed ? 'block' : 'none';
+  }
+
+  function nextPlayer() {
+    currentPlayerIndex++;
+    if (currentPlayerIndex >= players.length) {
+      goTo('screen-play');
+    } else {
+      showNextReveal();
+    }
+  }
+
+  function goToResults() {
+    document.getElementById('resultsWord').textContent = chosenWord;
+    const list = document.getElementById('impostersList');
+    const imposters = players.filter(p => roles[p] === 'imposter');
+    list.innerHTML = imposters.map(p =>
+      `<div class="imposter-chip">🕵️ ${p}</div>`
+    ).join('');
+    goTo('screen-results');
+  }
+
+  function playAgain() {
+    currentPlayerIndex = 0;
+
+    chosenWord = words[Math.floor(Math.random() * words.length)];
+    const shuffled = [...players].sort(() => Math.random() - 0.5);
+    const imposterCount = getImposterCount(players.length);
+    const imposters = shuffled.slice(0, imposterCount);
+
+    roles = {};
+    players.forEach(p => {
+      roles[p] = imposters.includes(p) ? 'imposter' : 'crewmate';
+    });
+
+    showNextReveal();
+    goTo('screen-reveal');
+  }
+
+  function fullReset() {
+    document.getElementById('wordList').value = '';
+    document.getElementById('playerInputs').innerHTML = '';
+    players = [];
+    roles = {};
+    words = [];
+    goTo('screen-setup');
+  }
+
+  document.getElementById('screen-results').querySelector('.btn[onclick="goTo(\'screen-results\')"]');
+  document.getElementById('screen-play').querySelector('.btn').onclick = goToResults;
+</script>
+
+</body>
+</html>
